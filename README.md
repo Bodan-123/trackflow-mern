@@ -12,6 +12,7 @@ When applying to dozens of companies across different job boards, applications, 
 - **Inline Status Pipeline:** Move applications across `Saved`, `Applied`, `Interview`, `Offer`, and `Rejected` directly from each card.
 - **Dashboard Metrics:** Live server-calculated totals, interview count, offers received, response rate (%), and upcoming follow-ups (next 7 days).
 - **Search, Filter & Sort:** Filter by status pills, priority (`Low`/`Medium`/`High`), work mode (`Remote`/`Hybrid`/`Onsite`), debounced keyword search (company, role, location, notes), and sort order (`newest`, `oldest`, company A–Z/Z–A, follow-up date).
+- **CSV Export:** Download the currently filtered applications as a `.csv` file with RFC-4180-compliant escaping for commas, quotes, and newlines (disabled automatically when no results are shown).
 - **Follow-up Alerts:** Visual badges highlighting overdue follow-ups, today's follow-ups, and upcoming ones within 7 days.
 - **Validation & Error Handling:** Both client-side form validation and server-side **Zod** + **Mongoose** schema validation with centralized error middleware returning consistent JSON responses (`400`, `404`, `409`, `500`).
 - **Responsive UI States:** Loading skeletons, empty states, friendly offline/API error banner with retry button, and toast notifications.
@@ -162,16 +163,14 @@ npm run build
 
 ## Screenshots / Demo
 
-> **TODO:** Add screenshots (or a short GIF/video link) of:
-> 1. Dashboard with stats cards & application cards
-> 2. Add/Edit Application modal with validation
-> 3. Search & status filtering in action
+### Dashboard & Application Cards
+![TrackFlow Dashboard](docs/screenshots/dashboard.png)
 
-Example:
-```markdown
-![Dashboard](docs/screenshots/dashboard.png)
-![Add Application Modal](docs/screenshots/modal.png)
-```
+### Add / Edit Application Modal
+![Add Job Application Modal](docs/screenshots/modal.png)
+
+### Live Search & Filtering
+![Filtered Search Results](docs/screenshots/filtered.png)
 
 ## Known Limitations & Future Improvements
 
@@ -182,29 +181,29 @@ Example:
 
 ## AI Development Experience (Code0)
 
-During development, the **Code0 VS Code Extension** (`frigga.code0`) was used to assist with code understanding, feature refinement, validation, debugging, and testing.
+During development, the **Code0 VS Code Extension** (`frigga.code0`, connected via OpenRouter's free tier) was used for code review, bug analysis, and feature implementation.
 
-> **TODO:** Replace the placeholders below with your actual 3–5 verified Code0 tasks before submitting.
+### Task 1: Review & Fix Date Mutation Bug in `getApplicationStats`
+- **File:** `server/src/controllers/applicationController.js`
+- **How Code0 helped:** Reviewed the MongoDB aggregation pipeline and identified the `Date` mutation in `new Date(now.setHours(0, 0, 0, 0))` inside the 7-day follow-up query, replacing it with an immutable `startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate())`.
+- **Independent verification:** Inspected the diff line-by-line to ensure `now` and `nextWeek` remained intact, confirmed the live `/api/applications/stats` endpoint returned valid counts (`6` total, `4` upcoming follow-ups, `80%` response rate), and verified backend tests still passed.
+- **Outcome:** Clean, side-effect-free date range calculation for upcoming follow-ups.
 
-### Task 1: [Replace with your actual Code0 task title]
-- **How Code0 helped:** [What you asked Code0 and what it suggested or explained]
-- **Independent verification:** [How you tested it — Postman, browser, `npm test`, or code review — and anything you modified]
-- **Outcome:** [Final verified result]
+### Task 2: Add Filtered CSV Export Feature
+- **Files:** `client/src/components/FilterBar.jsx`, `client/src/App.jsx`
+- **How Code0 helped:** Generated the `handleExportCsv` callback, `escapeCsv` helper, and the **Export CSV** button wired to the currently filtered `applications` array with `disabled={applications.length === 0}`.
+- **Independent verification & fixes:** Reviewing the generated diff revealed two issues that were fixed before shipping:
+  1. In `escapeCsv`, the regex `/[,\"\\n\\r]/` escaped backslashes twice (matching literal `\n`/`\r` instead of newline characters). Fixed to `/[,"\n\r]/` with clean template-string quoting.
+  2. Code0 rendered a custom inline SVG triangle icon instead of using the project's icon library (`lucide-react`). Replaced it with the `Download` icon from `lucide-react`, matched button styling (`btn btn--secondary btn--sm`), and added a default prop `applications = []`.
+- **Outcome:** Reliable CSV export for the active filter/search view that passes the Vite production build cleanly.
 
-### Task 2: [Replace with your actual Code0 task title]
-- **How Code0 helped:** [What you asked Code0 and what it suggested or explained]
-- **Independent verification:** [How you tested it and what you changed]
-- **Outcome:** [Final verified result]
-
-### Task 3: [Replace with your actual Code0 task title]
-- **How Code0 helped:** [What you asked Code0 and what it suggested or explained]
-- **Independent verification:** [How you tested it and what you changed]
-- **Outcome:** [Final verified result]
-
-### Task 4 (Optional): [Replace with your actual Code0 task title]
-- **How Code0 helped:** [What you asked Code0 and what it suggested or explained]
-- **Independent verification:** [How you tested it and what you changed]
-- **Outcome:** [Final verified result]
+### Task 3: Codebase Analysis & Provider Rate Limit Handling
+- **How Code0 helped:** Used CodeZero's repository-aware analysis and chat workflow during development before reaching OpenRouter's daily free-tier limit (50 requests/day, `51/50` used).
+- **Independent verification & remaining work:** Rather than pausing or skipping verification, completed the remaining checks manually:
+  - Added a targeted DNS fallback in `server/src/config/db.js` to resolve a Windows/ISP `querySrv ECONNREFUSED` issue when connecting to MongoDB Atlas (`mongodb+srv://`).
+  - Fixed a CSS specificity overlap caught while reviewing the dashboard screenshot (`.input` padding overriding `.search-input` left padding in `client/src/styles.css`).
+  - Verified all automated backend tests (`npm --prefix server test`) and frontend production build (`npm --prefix client run build`).
+- **Outcome:** Fully verified end-to-end MERN application with accurate documentation of what Code0 contributed and what required manual review and correction.
 
 ## Author
 
