@@ -45,13 +45,14 @@ export const getApplications = asyncHandler(async (req, res) => {
 
 export const getApplicationStats = asyncHandler(async (_req, res) => {
   const now = new Date();
+  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const nextWeek = new Date(now);
   nextWeek.setDate(now.getDate() + 7);
 
   const [grouped, upcomingFollowUps] = await Promise.all([
     Application.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
     Application.countDocuments({
-      followUpDate: { $gte: new Date(now.setHours(0, 0, 0, 0)), $lte: nextWeek },
+      followUpDate: { $gte: startOfDay, $lte: nextWeek },
       status: { $nin: ['Rejected', 'Offer'] },
     }),
   ]);
