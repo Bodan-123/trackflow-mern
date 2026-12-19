@@ -181,29 +181,44 @@ npm run build
 
 ## AI Development Experience (Code0)
 
-During development, the **Code0 VS Code Extension** (`frigga.code0`, connected via OpenRouter's free tier) was used for code review, bug analysis, and feature implementation.
+During development, the **Code0 VS Code Extension** (`frigga.code0`) was used across **4 specific engineering tasks** — initially connected via OpenRouter's free tier (Tasks 1–2) and then switched to GitHub Copilot CLI inside Code0 (Tasks 3–4) after reaching OpenRouter's 50 requests/day limit.
 
 ### Task 1: Review & Fix Date Mutation Bug in `getApplicationStats`
 - **File:** `server/src/controllers/applicationController.js`
-- **How Code0 helped:** Reviewed the MongoDB aggregation pipeline and identified the `Date` mutation in `new Date(now.setHours(0, 0, 0, 0))` inside the 7-day follow-up query, replacing it with an immutable `startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate())`.
-- **Independent verification:** Inspected the diff line-by-line to ensure `now` and `nextWeek` remained intact, confirmed the live `/api/applications/stats` endpoint returned valid counts (`6` total, `4` upcoming follow-ups, `80%` response rate), and verified backend tests still passed.
-- **Outcome:** Clean, side-effect-free date range calculation for upcoming follow-ups.
+- **Provider:** Code0 (OpenRouter free tier)
+- **How Code0 helped:** Reviewed the MongoDB aggregation pipeline and flagged the `Date` mutation in `new Date(now.setHours(0, 0, 0, 0))` inside the 7-day follow-up query, replacing it with an immutable `startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate())`.
+- **Independent verification:** Inspected the diff line-by-line to confirm `now` and `nextWeek` stayed intact, checked `/api/applications/stats` output (`6` total, `4` upcoming follow-ups, `80%` response rate), and verified all backend tests passed.
+- **Outcome:** Clean, side-effect-free date range calculation for upcoming follow-up metrics.
 
 ### Task 2: Add Filtered CSV Export Feature
 - **Files:** `client/src/components/FilterBar.jsx`, `client/src/App.jsx`
-- **How Code0 helped:** Generated the `handleExportCsv` callback, `escapeCsv` helper, and the **Export CSV** button wired to the currently filtered `applications` array with `disabled={applications.length === 0}`.
-- **Independent verification & fixes:** Reviewing the generated diff revealed two issues that were fixed before shipping:
-  1. In `escapeCsv`, the regex `/[,\"\\n\\r]/` escaped backslashes twice (matching literal `\n`/`\r` instead of newline characters). Fixed to `/[,"\n\r]/` with clean template-string quoting.
-  2. Code0 rendered a custom inline SVG triangle icon instead of using the project's icon library (`lucide-react`). Replaced it with the `Download` icon from `lucide-react`, matched button styling (`btn btn--secondary btn--sm`), and added a default prop `applications = []`.
-- **Outcome:** Reliable CSV export for the active filter/search view that passes the Vite production build cleanly.
+- **Provider:** Code0 (OpenRouter free tier)
+- **How Code0 helped:** Generated the `handleExportCsv` callback, `escapeCsv` helper, and **Export CSV** button wired to the currently filtered `applications` array with `disabled={applications.length === 0}`.
+- **Independent verification & fixes:** Reviewing the diff revealed two issues that were fixed before committing:
+  1. In `escapeCsv`, the regex `/[,\"\\n\\r]/` double-escaped backslashes (matching literal `\n`/`\r` instead of newline characters). Fixed to `/[,"\n\r]/` with clean template-string quoting.
+  2. Replaced a malformed custom inline SVG triangle icon with `Download` from `lucide-react`, matched existing button styles (`btn btn--secondary btn--sm`), and added a default prop `applications = []`.
+- **Outcome:** Reliable CSV export for the active filter/search view that passes `vite build` cleanly.
 
-### Task 3: Codebase Analysis & Provider Rate Limit Handling
-- **How Code0 helped:** Used CodeZero's repository-aware analysis and chat workflow during development before reaching OpenRouter's daily free-tier limit (50 requests/day, `51/50` used).
-- **Independent verification & remaining work:** Rather than pausing or skipping verification, completed the remaining checks manually:
-  - Added a targeted DNS fallback in `server/src/config/db.js` to resolve a Windows/ISP `querySrv ECONNREFUSED` issue when connecting to MongoDB Atlas (`mongodb+srv://`).
-  - Fixed a CSS specificity overlap caught while reviewing the dashboard screenshot (`.input` padding overriding `.search-input` left padding in `client/src/styles.css`).
-  - Verified all automated backend tests (`npm --prefix server test`) and frontend production build (`npm --prefix client run build`).
-- **Outcome:** Fully verified end-to-end MERN application with accurate documentation of what Code0 contributed and what required manual review and correction.
+### Task 3: Expand Automated Backend Validation Tests
+- **File:** `server/tests/applications.test.js`
+- **Provider:** Code0 (GitHub Copilot CLI)
+- **How Code0 helped:** Added 3 targeted tests matching the existing `node:test` + `assert/strict` + Supertest style:
+  1. `PATCH /api/applications/:id` rejecting an invalid ObjectId with `400`
+  2. `POST /api/applications` rejecting `notes` longer than 2000 characters with `400`
+  3. `updateApplicationSchema` rejecting an invalid `jobUrl`
+- **Independent verification:** Reviewed the diff to confirm no unrelated files were modified and ran `npm --prefix server test` — all **16/16 tests passed (0 fail)**.
+- **Outcome:** Stronger regression coverage across route validation, ObjectId checks, and schema constraints.
+
+### Task 4: Harden Centralized Error-Handling Middleware
+- **File:** `server/src/middleware/errorHandler.js`
+- **Provider:** Code0 (GitHub Copilot CLI)
+- **How Code0 helped:** Reviewed error branches and applied two minimal improvements:
+  1. Mapped CORS rejection errors (`"not allowed by CORS"`) to HTTP **`403`** instead of falling through to `500`.
+  2. Added `err.keyValue` fallback when formatting MongoDB duplicate-key (`11000`) error fields (`err.keyPattern || err.keyValue || {}`).
+- **Independent verification:** Audited the diff to confirm existing `SyntaxError`, `CastError`, and `ValidationError` handlers stayed intact, and re-ran `npm --prefix server test` (**16/16 passed**).
+- **Outcome:** Consistent JSON error responses with accurate HTTP status codes across all error paths.
+
+*(Additional manual debugging: added a targeted DNS fallback in `server/src/config/db.js` for Windows/ISP `querySrv ECONNREFUSED` when connecting to MongoDB Atlas, and fixed a `.input`/`.search-input` padding specificity overlap spotted while reviewing `docs/screenshots/dashboard.png`.)*
 
 ## Author
 
