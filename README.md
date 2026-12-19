@@ -95,7 +95,7 @@ React UI -> client/src/api/applications.js -> Express Router -> Zod validate()
 
 ### 1. Clone the repository
 ```bash
-git clone <YOUR_GITHUB_REPO_URL>
+git clone https://github.com/Bodan-123/trackflow-mern.git
 cd frigga-cloud
 ```
 
@@ -223,5 +223,5 @@ During development, the **Code0 VS Code Extension** (`frigga.code0`) was used ac
 ## Author
 
 **Bodan Kanike**
-- GitHub: `<YOUR_GITHUB_PROFILE_URL>`
+- GitHub: https://github.com/Bodan-123
 - Assessment: Frigga Cloud — Software Developer Intern
