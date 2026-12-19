@@ -70,6 +70,25 @@ describe('API Request Validation', () => {
     assert.equal(res.body.success, false);
   });
 
+  it('PATCH /api/applications/:id rejects an invalid ObjectId', async () => {
+    const res = await request(app)
+      .patch('/api/applications/not-an-id')
+      .send({ status: 'Interview' });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.success, false);
+    assert.match(res.body.message, /Invalid application ID/);
+  });
+
+  it('POST /api/applications rejects notes longer than 2000 characters', async () => {
+    const res = await request(app).post('/api/applications').send({
+      company: 'Acme Corp',
+      role: 'Engineer',
+      notes: 'a'.repeat(2001),
+    });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.success, false);
+  });
+
   it('GET /api/applications/:id rejects invalid ObjectId', async () => {
     const res = await request(app).get('/api/applications/not-an-id');
     assert.equal(res.status, 400);
@@ -117,6 +136,11 @@ describe('Validator Unit Tests', () => {
   it('accepts partial updates with at least one valid field', () => {
     const result = updateApplicationSchema.safeParse({ status: 'Interview' });
     assert.equal(result.success, true);
+  });
+
+  it('updateApplicationSchema rejects an invalid jobUrl', () => {
+    const result = updateApplicationSchema.safeParse({ jobUrl: 'not-a-url' });
+    assert.equal(result.success, false);
   });
 
   it('defaults sort to newest in list query schema', () => {

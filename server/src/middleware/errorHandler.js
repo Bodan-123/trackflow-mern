@@ -10,6 +10,12 @@ export function errorHandler(err, _req, res, _next) {
   let message = err.message || 'Internal server error';
   let details = err.details;
 
+  // CORS rejects disallowed origins
+  if (typeof err.message === 'string' && err.message.includes('not allowed by CORS')) {
+    statusCode = 403;
+    message = err.message;
+  }
+
   // Malformed JSON request body
   if (err instanceof SyntaxError && 'body' in err) {
     statusCode = 400;
@@ -35,7 +41,7 @@ export function errorHandler(err, _req, res, _next) {
   // MongoDB duplicate key error
   if (err.code === 11000) {
     statusCode = 409;
-    const fields = Object.keys(err.keyPattern || {});
+    const fields = Object.keys(err.keyPattern || err.keyValue || {});
     message = `Duplicate value for field(s): ${fields.join(', ') || 'unknown'}`;
   }
 
