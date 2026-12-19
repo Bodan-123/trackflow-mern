@@ -221,7 +221,7 @@ body {
   pointer-events: none;
 }
 
-.search-input {
+.search-wrap .search-input {
   width: 100%;
   padding-left: 36px;
 }

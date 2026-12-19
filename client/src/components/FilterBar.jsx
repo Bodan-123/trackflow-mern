@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react';
+import { Download, Search, X } from 'lucide-react';
 import {
   PRIORITY_OPTIONS,
   SORT_OPTIONS,
@@ -6,7 +6,14 @@ import {
   WORK_MODE_OPTIONS,
 } from '../utils/constants.js';
 
-export function FilterBar({ filters, onChange, onReset, statusCounts }) {
+export function FilterBar({
+  filters,
+  onChange,
+  onReset,
+  statusCounts,
+  applications = [],
+  onExportCsv,
+}) {
   const hasActiveFilters =
     filters.status !== 'All' ||
     filters.priority !== 'All' ||
@@ -98,6 +105,18 @@ export function FilterBar({ filters, onChange, onReset, statusCounts }) {
             Reset
           </button>
         )}
+
+        <button
+          type="button"
+          className="btn btn--secondary btn--sm"
+          onClick={onExportCsv}
+          disabled={applications.length === 0}
+          aria-label="Export current view as CSV"
+          title="Export current view as CSV"
+        >
+          <Download size={15} aria-hidden="true" />
+          Export CSV
+        </button>
       </div>
     </section>
   );

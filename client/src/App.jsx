@@ -13,6 +13,14 @@ import { ConfirmDialog } from './components/ConfirmDialog.jsx';
 import { FilterBar } from './components/FilterBar.jsx';
 import { StatsGrid } from './components/StatsGrid.jsx';
 
+function escapeCsv(value) {
+  const s = String(value ?? '');
+  if (/[,"\n\r]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
 const INITIAL_FILTERS = {
   status: 'All',
   priority: 'All',
@@ -155,6 +163,30 @@ export default function App() {
     filters.workMode !== 'All' ||
     debouncedSearch !== '';
 
+  const handleExportCsv = useCallback(() => {
+    const cols = ['Company', 'Role', 'Status', 'Priority', 'Work Mode', 'Location', 'Applied Date', 'Follow-Up Date', 'Job URL', 'Notes'];
+    const rows = applications.map((app) => [
+      app.company ?? '',
+      app.role ?? '',
+      app.status ?? '',
+      app.priority ?? '',
+      app.workMode ?? '',
+      app.location ?? '',
+      app.appliedDate ? new Date(app.appliedDate).toLocaleDateString() : '',
+      app.followUpDate ? new Date(app.followUpDate).toLocaleDateString() : '',
+      app.jobUrl ?? '',
+      app.notes ?? '',
+    ]);
+    const csv = [cols.join(','), ...rows.map((r) => r.map(escapeCsv).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'trackflow-applications.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [applications]);
+
   return (
     <div className="page">
       <header className="header">
@@ -184,6 +216,8 @@ export default function App() {
           onChange={handleFilterChange}
           onReset={handleResetFilters}
           statusCounts={stats}
+          applications={applications}
+          onExportCsv={handleExportCsv}
         />
 
         {error && (
@@ -251,7 +285,7 @@ export default function App() {
 
       <footer className="footer">
         <div className="container">
-          TrackFlow — Built with MongoDB, Express.js, React.js &amp; Node.js
+          TrackFlow — Built with MongoDB, Express.js, React.js & Node.js
         </div>
       </footer>
 
